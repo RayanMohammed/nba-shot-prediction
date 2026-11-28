@@ -1,0 +1,148 @@
+/* Colors and type, in one place. Taken from the court itself: maple floor, walnut lines,
+   and the shot-chart convention of blue = cold, red = hot. */
+:root {
+  --maple: #e9d3ae;
+  --maple-deep: #dcc093;
+  --walnut: #2e2219;
+  --walnut-soft: #6b5a4b;
+  --cold: #2f5d9e;
+  --hot: #b8322a;
+  --ball: #d9772b;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--maple);
+  color: var(--walnut);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-areas: "masthead masthead" "court panel";
+  gap: 1.5rem 3rem;
+  align-items: start;
+}
+
+.masthead { grid-area: masthead; }
+.masthead h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1;
+  margin: 0 0 0.35rem;
+}
+.masthead p { margin: 0; color: var(--walnut-soft); max-width: 60ch; }
+
+/* the court */
+.court-area { grid-area: court; }
+.court {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  border-radius: 2px;
+}
+.court:focus-visible { outline: 3px solid var(--cold); outline-offset: 4px; }
+.court .floor { fill: var(--maple-deep); }
+.court .heat rect { opacity: 0.85; }
+.court-lines * { fill: none; stroke: var(--walnut); stroke-width: 0.18; }
+.court .shot-marker { fill: var(--ball); stroke: var(--walnut); stroke-width: 0.25; transition: cx 160ms ease-out, cy 160ms ease-out; }
+
+.toggle { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.9rem; cursor: pointer; }
+.toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--walnut); }
+
+.legend { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; font-size: 0.85rem; color: var(--walnut-soft); }
+.legend-bar { flex: 1; height: 0.6rem; border-radius: 1px; }
+
+/* the result: the one loud thing on the page */
+.panel { grid-area: panel; }
+.odds {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(5rem, 13vw, 8.5rem);
+  line-height: 0.85;
+  margin: 0 0 0.6rem;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.odds-caption { margin: 0 0 0.4rem; font-weight: 500; max-width: 42ch; }
+.shot-facts { margin: 0; color: var(--walnut-soft); max-width: 42ch; }
+
+.error { color: var(--hot); font-weight: 600; margin: 0 0 1rem; }
+
+/* settings */
+.settings {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--walnut);
+  display: grid;
+  gap: 1.1rem;
+}
+.settings label, .settings legend { display: grid; gap: 0.35rem; font-weight: 600; font-size: 0.95rem; }
+.settings fieldset { border: 0; margin: 0; padding: 0; }
+.settings legend { margin-bottom: 0.35rem; padding: 0; }
+.settings select, .settings input:not([type]), .settings input[list] {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.5rem 0.6rem;
+  background: #f6ead5;
+  color: var(--walnut);
+  border: 1.5px solid var(--walnut-soft);
+  border-radius: 3px;
+}
+.settings input[type="range"] { accent-color: var(--walnut); width: 100%; }
+
+.segmented { display: flex; }
+.segmented button {
+  flex: 1;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.45rem 0;
+  background: transparent;
+  color: var(--walnut);
+  border: 1.5px solid var(--walnut);
+  margin-left: -1.5px;
+  cursor: pointer;
+}
+.segmented button:first-child { margin-left: 0; border-radius: 3px 0 0 3px; }
+.segmented button:last-child { border-radius: 0 3px 3px 0; }
+.segmented button[aria-pressed="true"] { background: var(--walnut); color: var(--maple); }
+
+.settings select:focus-visible, .settings input:focus-visible, .segmented button:focus-visible, .toggle input:focus-visible {
+  outline: 3px solid var(--cold);
+  outline-offset: 2px;
+}
+
+.notes { margin-top: 2rem; font-size: 0.85rem; color: var(--walnut-soft); max-width: 52ch; }
+.notes p { margin: 0 0 0.5rem; }
+.notes a { color: var(--walnut); font-weight: 600; }
+
+/* phones: court on top, everything else below */
+@media (max-width: 820px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "masthead" "court" "panel";
+    padding-top: 1.25rem;
+  }
+  .odds { font-size: 5.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .court .shot-marker { transition: none; }
+}
+
+/* spots the chosen shot type is (almost) never taken from */
+.rare-spots rect { fill: var(--walnut); fill-opacity: 0.1; cursor: not-allowed; }
+.odds-out { font-size: clamp(3rem, 8vw, 5rem); }
+.no-shot-zone { fill: var(--walnut); fill-opacity: 0.12; cursor: not-allowed; }

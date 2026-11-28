@@ -4,6 +4,7 @@ labels_not_0_or_1,0.0
 shots_off_the_court,0.0
 share_xy_disagrees_with_distance,0.0
 games_with_conflicting_info,0.0
+left_corner_threes_with_negative_x,0.0
 threes_under_21ft,77.0
 twos_over_24ft,19.0
 make_rate,0.4586024039315531

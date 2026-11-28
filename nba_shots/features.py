@@ -108,7 +108,8 @@ def all_features(df, common_actions, shot_type="family", with_xy=False, extra_co
     df = add_distance_hinges(df)
     df = add_angle(df)
     df = add_game_clock(df)
-    df = add_is_home(df)
+    if "is_home" not in df.columns:  # the app passes is_home directly (it has no team / game info)
+        df = add_is_home(df)
 
     hinge_cols = ["dist_over_" + str(k) for k in config.DIST_KNOTS]
     number_cols = ["shot_distance", "is_three", "angle", "secs_left_in_period", "last_5_secs",
@@ -155,15 +156,8 @@ def expected_make_rates(train):
     return table.groupby(["family", "basic_zone"])["made"].mean().reset_index(name="expected")
 
 
-def add_as_of_history(df, expected, who, name, by_season=False):
-    """For each shot, the record of `who` (a shooter, or a defending team) in EARLIER GAMES ONLY,
-    for this category of shot (rim / two / three):
-         <name>_prior_shots: how many such shots
-         <name>_prior_resid: total (made - expected) over them, i.e. makes above an average player
-    The shot's own game and every later game are left out, so nothing from the future leaks in.
-    by_season=True restarts the count every season.
-    df must contain every season you want counted as history (earlier seasons included).
-    """
+def add_residuals(df, expected):
+    """Add expected (league make rate for this shot family + zone), resid (made - expected) and skill_cat."""
     out = df.copy()
     families = {a: shot_family(a) for a in out["action_type"].unique()}
     keys_for_expected = pd.DataFrame({"family": out["action_type"].map(families).astype(str).to_numpy(),
@@ -173,6 +167,19 @@ def add_as_of_history(df, expected, who, name, by_season=False):
     out["expected"] = looked_up.fillna(expected["expected"].mean()).to_numpy()
     out["resid"] = out["made"] - out["expected"]
     out["skill_cat"] = skill_category(out)
+    return out
+
+
+def add_as_of_history(df, expected, who, name, by_season=False):
+    """For each shot, the record of `who` (a shooter, or a defending team) in EARLIER GAMES ONLY,
+    for this category of shot (rim / two / three):
+         <name>_prior_shots: how many such shots
+         <name>_prior_resid: total (made - expected) over them, i.e. makes above an average player
+    The shot's own game and every later game are left out, so nothing from the future leaks in.
+    by_season=True restarts the count every season.
+    df must contain every season you want counted as history (earlier seasons included).
+    """
+    out = add_residuals(df, expected)
 
     # one row per (who, shot category, [season,] game), in date order
     group = [who, "skill_cat"] + (["season"] if by_season else [])
@@ -213,3 +220,41 @@ def add_opponent_defense(df, k=config.DEFENSE_K):
     df = df.copy()
     df["opponent_defense"] = df["opponent_prior_resid"] / (df["opponent_prior_shots"] + k)
     return df
+
+
+def describe_spot(x, y):
+    """For spots on the court, work out what the data would have recorded for a shot taken there:
+    shot_distance, is_three, basic_zone and zone_name. Used by the app, where a user clicks a spot.
+
+    x, y: arrays (or single numbers) in feet, hoop at (0, 5.25), positive x = the data's "Left" side.
+    The zone rules were read off the data (Oct 19, 2026); the side labels (zone_name) are approximate.
+    """
+    x = np.atleast_1d(np.asarray(x, dtype=float))
+    y = np.atleast_1d(np.asarray(y, dtype=float))
+    dist = np.sqrt(x ** 2 + (y - config.HOOP_Y) ** 2)
+    corner = (np.abs(x) >= 22) & (y <= 14)
+    is_three = corner | (dist >= 23.75)
+
+    basic_zone = np.select(
+        [dist < 4, ~is_three & (np.abs(x) < 8) & (y < 19), corner & (x > 0), corner & (x < 0), is_three],
+        ["Restricted Area", "In The Paint (Non-RA)", "Left Corner 3", "Right Corner 3", "Above the Break 3"],
+        default="Mid-Range")
+
+    # side of the court, by the angle from straight-on (0) toward a sideline (90)
+    angle = np.abs(np.degrees(np.arctan2(x, y - config.HOOP_Y)))
+    side = np.where(x > 0, "Left", "Right")
+    zone_name = np.select(
+        [basic_zone == "Restricted Area",
+         (basic_zone == "In The Paint (Non-RA)") & (angle >= 30) & (np.abs(x) >= 4.3),
+         basic_zone == "In The Paint (Non-RA)",
+         (basic_zone == "Mid-Range") & (angle < 20),
+         (basic_zone == "Mid-Range") & (angle < 45),
+         basic_zone == "Mid-Range",
+         np.char.find(basic_zone.astype(str), "Corner") >= 0,
+         angle < 18],
+        ["Center", np.char.add(side, " Side"), "Center", "Center", np.char.add(side, " Side Center"),
+         np.char.add(side, " Side"), np.char.add(side, " Side"), "Center"],
+        default=np.char.add(side, " Side Center"))
+
+    return pd.DataFrame({"loc_x": x, "loc_y": y, "shot_distance": np.floor(dist).astype(int),
+                         "is_three": is_three.astype(int), "basic_zone": basic_zone, "zone_name": zone_name})

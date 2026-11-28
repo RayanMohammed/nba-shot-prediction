@@ -8,3 +8,7 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 pytest-cache-files-*/
+
+# the web app: installed packages and build output (recreated by npm install / npm run build)
+web/node_modules/
+web/dist/
