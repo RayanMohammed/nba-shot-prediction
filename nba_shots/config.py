@@ -14,8 +14,9 @@ ZIP_SHA256 = "edf81d754a6bda8fa3f67c140b4ea4cd45ada8a47569809f28b1f8255eb65d62"
 # The hoop is at x = 0, y = 5.25 ft from the baseline.
 HOOP_Y = 5.25
 
-# These seasons have LOC_X / LOC_Y saved at 1/10 scale (found while exploring the data).
-# Fix:  x = 10 * LOC_X   and   y = 10 * (LOC_Y - 5.25)
+# These seasons have LOC_X / LOC_Y saved at 1/10 scale (found while exploring the data), and mirrored
+# left-right (found Oct 19, 2026). Fix:  x = -10 * LOC_X   and   y = 10 * (LOC_Y - 5.25)
+# After the fix, in every season positive x = the "Left" side in the data's zone labels.
 SCALED_SEASONS = ["2019-20", "2020-21", "2021-22"]
 
 # Split, decided Oct 11, 2026. Locked: don't change this after looking at any test results.
@@ -133,3 +134,19 @@ COVID_PERIODS = [
     ("2020-21 Mar-May (some limited fans)", "2021-03-01", "2021-05-31"),
     ("2021-22 (fans back)", "2021-10-01", "2022-06-30"),
 ]
+
+# The app's lookup files (players' current skills, teams' current defense), written by export_app_data.py
+APP_DATA_DIR = "data/app"
+
+# The app only allows a shot type from spots where real shots of that type are taken: 2 ft squares of the
+# court with at least 10 of them since 2012-13 (about one a season). Anywhere else the model never saw an
+# example, so its answer is made up: it said a 36 ft dunk goes in 77% of the time.
+# (Nov 14, 2026; replaces a distance limit per shot type, which still allowed hook shots from the corner)
+SPOT_SQUARE_FT = 2
+MIN_SHOTS_PER_SQUARE = 10
+
+# Nobody shoots from behind the backboard (it's 4 ft from the baseline). The data has a few "behind" shots,
+# but all within half a foot of the board (tracking noise on layups), so the app blocks anything closer to
+# the baseline than 3.5 ft and within 6 ft of the middle. (added Nov 14, 2026)
+BEHIND_BOARD_MAX_Y = 3.5
+BEHIND_BOARD_HALF_WIDTH = 6

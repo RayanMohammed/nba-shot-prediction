@@ -17,7 +17,7 @@
 ## Known issues found during validation (Oct 2026)
 | Issue | Size | Handling |
 |---|---|---|
-| 2019-20, 2020-21, 2021-22 export `LOC_X`/`LOC_Y` at 1/10 scale with a shifted y origin | ~600k rows (3 seasons) | Rescaled in `nba_shots/clean_data.py`: `x = 10·LOC_X`, `y = 10·(LOC_Y − 5.25)`. Afterwards x/y agree with `SHOT_DISTANCE` to within integer rounding in every season. Guarded by a validation check |
+| 2019-20, 2020-21, 2021-22 export `LOC_X`/`LOC_Y` at 1/10 scale with a shifted y origin, **and mirrored left-right** (found later: their left-corner threes have negative x) | ~600k rows (3 seasons) | Fixed in `nba_shots/clean_data.py`: `x = −10·LOC_X`, `y = 10·(LOC_Y − 5.25)`. The final model never used the sign of x, so final results are unaffected. Afterwards x/y agree with `SHOT_DISTANCE` to within integer rounding in every season. Guarded by a validation check |
 | `GAME_ID` 22000000 is a placeholder shared by five 2020-21 opening games | 873 rows | `game_key` = game_id + date + home team, unique for every game |
 | Exact duplicate rows | 192 | Dropped, counted in `results/clean_data_log.csv` |
 | Backcourt heaves (end-of-quarter desperation shots, ~2% make rate) | 8,820 | Dropped: this project models normal shot attempts. Counted per season in `results/clean_data_log.csv` |
@@ -29,7 +29,7 @@
 | `POSITION` is fixed within a player-season but changes across seasons | | Not outcome leakage; treated with caution as a feature |
 
 ## Coordinate frame (after cleaning)
-`loc_x` runs −25 to 25 across the court (0 = centre), `loc_y` is feet from the baseline (0 to 94).
+`loc_x` runs −25 to 25 across the court (0 = centre; positive = the data's "Left" side), `loc_y` is feet from the baseline (0 to 94).
 The hoop centre is at (0, 5.25).
 
 ## What the data cannot see

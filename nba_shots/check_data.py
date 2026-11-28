@@ -10,7 +10,7 @@ from nba_shots import config
 
 # only load the columns the checks need (saves a lot of memory)
 COLUMNS = ["season", "game_key", "game_date", "home_team", "player_id", "quarter",
-           "loc_x", "loc_y", "shot_distance", "is_three", "made"]
+           "loc_x", "loc_y", "shot_distance", "is_three", "made", "basic_zone"]
 
 
 def load_clean_data(clean_dir, columns=None, seasons=None):
@@ -54,6 +54,10 @@ def run_checks(df):
     per_game = df.groupby("game_key")[["game_date", "home_team"]].nunique()
     counts["games_with_conflicting_info"] = int((per_game > 1).any(axis=1).sum())
 
+    # left/right must mean the same thing in every season: left-corner threes have positive x
+    left_corner = df[df["basic_zone"] == "Left Corner 3"]
+    counts["left_corner_threes_with_negative_x"] = int((left_corner["loc_x"] < 0).sum())
+
     # small oddities we just keep an eye on
     counts["threes_under_21ft"] = int(((df["is_three"] == 1) & (df["shot_distance"] < 21)).sum())
     counts["twos_over_24ft"] = int(((df["is_three"] == 0) & (df["shot_distance"] > 24)).sum())
@@ -68,6 +72,8 @@ def run_checks(df):
         problems.append("shots off the court")
     if counts["share_xy_disagrees_with_distance"] > 0.001:
         problems.append("x/y don't match shot distance (coordinate scale problem?)")
+    if counts["left_corner_threes_with_negative_x"] > 0:
+        problems.append("left and right are mirrored in some shots (left-corner threes with negative x)")
     if counts["games_with_conflicting_info"] > 0:
         problems.append("a game_key with more than one date or home team")
     return counts, problems

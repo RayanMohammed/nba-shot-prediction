@@ -42,10 +42,11 @@ def clean_season(raw):
     df["made"] = df["made"].astype(int)
     df["is_three"] = (df["shot_type"] == "3PT Field Goal").astype(int)
 
-    # fix the seasons whose coordinates were saved at 1/10 scale
+    # fix the seasons whose coordinates were saved at 1/10 scale. They are also mirrored left-right
+    # (found Oct 19: their "Left Corner 3" shots have negative x, every other season positive), so x flips sign.
     season = df["season"].iloc[0]
     if season in config.SCALED_SEASONS:
-        df["loc_x"] = df["loc_x"] * 10
+        df["loc_x"] = df["loc_x"] * -10
         df["loc_y"] = (df["loc_y"] - config.HOOP_Y) * 10
 
     # GAME_ID alone isn't unique: five 2020-21 opening games all have the placeholder 22000000.

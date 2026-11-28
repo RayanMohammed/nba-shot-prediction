@@ -26,6 +26,12 @@ def test_scaled_season_coordinates_get_fixed():
     assert abs(clean["loc_y"].iloc[0] - 17.25) < 1e-6
 
 
+def test_scaled_season_x_is_mirrored_back():
+    raw = pd.DataFrame([fake_shot(season="2020-21", x=-2.3, y=5.25 + 0.5)])
+    clean, _ = clean_season(raw)
+    assert abs(clean["loc_x"].iloc[0] - 23.0) < 1e-6   # -2.3 stored -> 23 ft on the "left" (positive) side
+
+
 def test_normal_season_coordinates_untouched():
     raw = pd.DataFrame([fake_shot(x=-3.0, y=17.25)])
     clean, _ = clean_season(raw)
